@@ -54,20 +54,6 @@ Four scripts:
 
 7. `visualize_nd.py`: writes a web page with the 2D states as surfaces and the 3D states as isosurfaces, to rotate in a browser. Needs `pip install plotly scikit-image`.
 
-8. `hydrogen.py`: the excited states of hydrogen (n = 2, 3, 4) sorted into the textbook orbitals. The solver returns arbitrary mixtures inside a degenerate level; diagonalizing L², then Lz², then cos(2mφ) inside each level gives back 3s, 3p z, 3d xy, 4f xyz... Tested in `testhydrogen.py`.
-
-   ```python
-   from hydrogen import *
-
-   orbitals, grid = solve(n_max=3, n=128)    # 14 states in 15 s; n_max=4, n=160: 30 states in 1 min
-   for orbital in orbitals:
-       print(orbital.name, orbital.energy)
-   ```
-
-   `solve(..., method="matrix")` uses the strategy of the 1D code unchanged (the sparse matrix of `schrodinger_nd.py`, then `eigsh`) instead of the block solver. Same energies to 10 digits; for n ≤ 3 it is as fast (20 s on 96^3), for n ≤ 4 on 160^3 it takes 13 minutes against 1 minute.
-
-   `python hydrogen.py 4 160` prints the table, and `python visualize_nd.py page.html hydrogen` writes the orbitals as a web page.
-
 
 
 
