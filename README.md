@@ -13,7 +13,20 @@ Daniel Côté dccote@cervo.ulaval.ca
 
 ## What is this?
 
-Four scripts:
+### Start here: the simple scripts
+
+Linear scripts, read from top to bottom: no classes, no functions, only numpy, scipy and matplotlib. Each one writes the Hamiltonian as an explicit matrix (second derivative with 1, -2, 1 on three diagonals, potential on the diagonal) and takes its eigenvectors. Comments are in French, for the students of GPH-3004.
+
+1. `infinite_well_simple.py`: the infinite well. The walls are imposed by keeping only the interior points.
+2. `harmonic_well_simple.py`: the same script with a harmonic potential added on the diagonal.
+3. `hydrogen_simple.py`: the radial equation of hydrogen for u = rR, one matrix per value of l.
+4. `hydrogen_angles_simple.py`: phi and theta are also solved with matrices (periodic second derivative for phi, generalized eigenvalue problem for theta), then chained with the radial equation.
+5. `hydrogen_orbitals_simple.py`: all the orbitals up to n = 4, with their names (2p x, 3d xy, ...). A reflection matrix phi -> -phi separates cos(m phi) from sin(m phi). Prints energies, l(l+1) and <r> next to the exact values, and draws each level as a cloud of simulated position measurements.
+
+They are tested in `testsimple.py`, which runs each script and compares its results with the analytical ones.
+
+### The classes
+
 
 1. `schrodinger.py`: classes to solve the schrodinger equation in various potentials. Several potentials are already programmed:
 
