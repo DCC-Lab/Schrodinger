@@ -13,7 +13,20 @@ Daniel Côté dccote@cervo.ulaval.ca
 
 ## What is this?
 
-Four scripts:
+### Start here: the simple scripts
+
+Linear scripts, read from top to bottom: no classes, no functions, only numpy, scipy and matplotlib. Each one writes the Hamiltonian as an explicit matrix (second derivative with 1, -2, 1 on three diagonals, potential on the diagonal) and takes its eigenvectors. Comments are in French, for the students of GPH-3004.
+
+1. `infinite_well_simple.py`: the infinite well. The walls are imposed by keeping only the interior points.
+2. `harmonic_well_simple.py`: the same script with a harmonic potential added on the diagonal.
+3. `hydrogen_simple.py`: the radial equation of hydrogen for u = rR, one matrix per value of l.
+4. `hydrogen_angles_simple.py`: phi and theta are also solved with matrices (periodic second derivative for phi, generalized eigenvalue problem for theta), then chained with the radial equation.
+5. `hydrogen_orbitals_simple.py`: all the orbitals up to n = 4, with their names (2p x, 3d xy, ...). A reflection matrix phi -> -phi separates cos(m phi) from sin(m phi). Prints energies, l(l+1) and <r> next to the exact values, and draws each level as a cloud of simulated position measurements.
+
+They are tested in `testsimple.py`, which runs each script and compares its results with the analytical ones.
+
+### The classes
+
 
 1. `schrodinger.py`: classes to solve the schrodinger equation in various potentials. Several potentials are already programmed:
 
@@ -53,20 +66,6 @@ Four scripts:
    ```
 
 7. `visualize_nd.py`: writes a web page with the 2D states as surfaces and the 3D states as isosurfaces, to rotate in a browser. Needs `pip install plotly scikit-image`.
-
-8. `hydrogen.py`: the excited states of hydrogen (n = 2, 3, 4) sorted into the textbook orbitals. The solver returns arbitrary mixtures inside a degenerate level; diagonalizing L², then Lz², then cos(2mφ) inside each level gives back 3s, 3p z, 3d xy, 4f xyz... Tested in `testhydrogen.py`.
-
-   ```python
-   from hydrogen import *
-
-   orbitals, grid = solve(n_max=3, n=128)    # 14 states in 15 s; n_max=4, n=160: 30 states in 1 min
-   for orbital in orbitals:
-       print(orbital.name, orbital.energy)
-   ```
-
-   `solve(..., method="matrix")` uses the strategy of the 1D code unchanged (the sparse matrix of `schrodinger_nd.py`, then `eigsh`) instead of the block solver. Same energies to 10 digits; for n ≤ 3 it is as fast (20 s on 96^3), for n ≤ 4 on 160^3 it takes 13 minutes against 1 minute.
-
-   `python hydrogen.py 4 160` prints the table, and `python visualize_nd.py page.html hydrogen` writes the orbitals as a web page.
 
 
 

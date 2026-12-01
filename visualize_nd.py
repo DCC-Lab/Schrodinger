@@ -173,89 +173,6 @@ def isosurfaces_3d(hamiltonian, k=6, columns=3, level=0.3, enclosed=None, view=N
     return fig
 
 
-def orbitals_3d(orbitals, grid, title, columns=3, enclosed=0.75, view=None):
-    """Named orbitals (see hydrogen.py), as the surfaces containing the given
-    probability. view is the half width [Angstrom] of what is drawn: the
-    states are cut to that region first, which keeps the page small.
-    """
-    rows = int(np.ceil(len(orbitals) / columns))
-    fig = make_subplots(
-        rows=rows,
-        cols=columns,
-        specs=[[{"type": "mesh3d"}] * columns] * rows,
-        subplot_titles=[
-            "{0}   E = {1:.3f} eV".format(orbital.name, orbital.energy)
-            for orbital in orbitals
-        ],
-        horizontal_spacing=0.01,
-        vertical_spacing=0.05,
-    )
-
-    if view is None:
-        view = grid.axes[0][-1]
-    keep = [np.flatnonzero(np.abs(axis) <= view) for axis in grid.axes]
-    # About 64 points per axis is plenty for a drawing of a smooth orbital
-    keep = [k[:: max(1, len(k) // 64)] for k in keep]
-    cut = Grid(*[axis[k] for axis, k in zip(grid.axes, keep)])
-
-    for i, orbital in enumerate(orbitals):
-        threshold = level_enclosing(orbital.psi, grid, enclosed)
-        psi = orbital.psi[np.ix_(*keep)]
-        for sign, color in ((1, RED), (-1, BLUE)):
-            surface = isosurface(psi, sign * threshold, cut)
-            if surface is None:
-                continue
-            vertices, faces = surface
-            fig.add_trace(
-                go.Mesh3d(
-                    x=vertices[:, 0], y=vertices[:, 1], z=vertices[:, 2],
-                    i=faces[:, 0], j=faces[:, 1], k=faces[:, 2],
-                    color=color, opacity=0.75, flatshading=False, hoverinfo="skip",
-                ),
-                row=i // columns + 1,
-                col=i % columns + 1,
-            )
-
-    fig.update_scenes(
-        xaxis=dict(title="x [Å]", range=[-view, view]),
-        yaxis=dict(title="y [Å]", range=[-view, view]),
-        zaxis=dict(title="z [Å]", range=[-view, view]),
-        aspectmode="cube",
-    )
-    fig.update_layout(
-        title="{0}: surfaces containing {1:.0%} of the probability, "
-        "ψ > 0 in red, ψ < 0 in blue".format(title, enclosed),
-        height=430 * rows,
-        margin=dict(l=0, r=0, t=70, b=0),
-    )
-    return fig
-
-
-def hydrogen_page(path, n_max=4, n=160):
-    """The orbitals of hydrogen up to n_max, one button per level.
-
-    A page can only show about 16 drawings at once, and n = 4 has 16 states:
-    its f orbitals get their own button.
-    """
-    from hydrogen import solve
-
-    orbitals, grid = solve(n_max=n_max, n=n)
-    figures = []
-    for level in range(1, n_max + 1):
-        chosen = [orbital for orbital in orbitals if orbital.n == level]
-        view = 1.5 * level**2 + 2
-        parts = [("n = {0}".format(level), chosen)]
-        if level >= 4:
-            parts = [
-                ("n = {0} (s, p, d)".format(level), [o for o in chosen if o.l < 3]),
-                ("n = {0} (f...)".format(level), [o for o in chosen if o.l >= 3]),
-            ]
-        for name, part in parts:
-            figures.append(orbitals_3d(part, grid, "Hydrogen " + name, view=view))
-    write_page(figures, path)
-    return orbitals, grid
-
-
 def write_page(figures, path):
     """Every figure in a single self-contained web page, shown one at a time.
 
@@ -294,10 +211,6 @@ def write_page(figures, path):
 
 if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "states.html"
-    if "hydrogen" in sys.argv[2:]:  # python visualize_nd.py page.html hydrogen
-        hydrogen_page(path)
-        print("Written:", path)
-        sys.exit()
     a, radius = 10.0, 5.0
 
     grid2 = Grid.cube(half_width=6, n=121, ndim=2)
