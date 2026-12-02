@@ -452,6 +452,34 @@ class TestPotentialShapes(PlotTestCase):
         spacing = energies[2] - energies[1]
         self.assertLess(splitting, 0.1 * spacing)
 
+    def test_states_are_sorted_by_energy(self):
+        """eigs() starts from a random vector, and about one time in three it
+        returns the two states of the lowest doublet in the wrong order. Hence
+        the repetition: psi_0 must always be the ground state, the even one."""
+        Wavefunction.x = np.linspace(-30, 30, 1001)
+        for attempt in range(20):
+            energies, states = Hamiltonian(
+                Potential.two_finite_wells(a=10, b=6, vo=3)
+            ).eigenstates(k=3)
+
+            self.assertTrue(np.all(np.diff(energies) > 0))
+            ground = states[0].matrix.real
+            self.assertTrue(
+                np.allclose(ground, ground[::-1], atol=1e-6 * abs(ground).max())
+            )
+
+    def test_barrier_between_walls_has_doublets(self):
+        """A barrier alone has no bound state and eigs() does not converge.
+        With hard walls at the ends of the grid, the states come in pairs split
+        by the tunnelling through the barrier."""
+        Wavefunction.x = np.linspace(-20, 20, 1001)
+        values = Potential.finite_barrier(a=4, vo=1).values.copy()
+        values[0] = values[-1] = INFINITY
+        energies, states = Hamiltonian(Potential(values)).eigenstates(k=4)
+
+        self.assertTrue(np.all(np.diff(energies) > 0))
+        self.assertLess(energies[1] - energies[0], 0.2 * (energies[2] - energies[1]))
+
     def test_delta_well(self):
         values = np.real(Potential.delta_well().values)
 
