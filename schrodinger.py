@@ -111,6 +111,11 @@ class Operator:
                 if k == 0:
                     raise ValueError("No eigenstates found")
 
+        # eigs() does not return the states in order of energy: without this,
+        # the ground state of two wells comes out as psi_1 instead of psi_0.
+        order = np.argsort(eigenvalues.real)
+        eigenvalues, eigenvectors = eigenvalues[order], eigenvectors[:, order]
+
         self._eigenvalues = eigenvalues.real
         self._eigenvectors = []
         for i in range(eigenvectors.shape[1]):
@@ -490,6 +495,18 @@ if __name__ == "__main__":
     # Walk through every potential, one figure each: close the window to see
     # the next one. The grid is set before building each potential, because
     # Potential and Hamiltonian both read Wavefunction.x when they are created.
+
+    def barrier_between_walls():
+        # A barrier alone confines nothing: the electron can go anywhere, so it
+        # has no bound states and eigs() does not converge. With hard walls at
+        # both ends of the grid, the barrier sits in the middle of a wide
+        # infinite well, and the states come in pairs split by the tunnelling
+        # through it.
+        barrier = Potential.finite_barrier(a=4, vo=1)
+        values = barrier.values.copy()
+        values[0] = values[-1] = INFINITY
+        return Potential(values, label=barrier.label + ", between walls")
+
     examples = [
         (np.linspace(-20, 20, 501), lambda: Potential.infinite_well(a=10)),
         (np.linspace(-60, 60, 1201), lambda: Potential.finite_well(a=30, vo=3)),
@@ -497,7 +514,7 @@ if __name__ == "__main__":
             np.linspace(-30, 30, 1001),
             lambda: Potential.two_finite_wells(a=10, b=6, vo=3),
         ),
-        (np.linspace(-20, 20, 1001), lambda: Potential.finite_barrier(a=4, vo=1)),
+        (np.linspace(-20, 20, 1001), barrier_between_walls),
         (np.linspace(-20, 20, 1001), lambda: Potential.harmonic_well(omega=0.5)),
         (np.linspace(-20, 20, 1001), lambda: Potential.harmonic_halfwell(omega=0.5)),
         (np.linspace(-120,120,2001), lambda: Potential.periodic_wells(a=5, b=15, vo=1.5)),
