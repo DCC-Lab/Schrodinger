@@ -480,6 +480,23 @@ class TestPotentialShapes(PlotTestCase):
         self.assertTrue(np.all(np.diff(energies) > 0))
         self.assertLess(energies[1] - energies[0], 0.2 * (energies[2] - energies[1]))
 
+    def test_periodic_wells_lowest_band(self):
+        """The lowest band is a dozen states a few meV apart, which eigs()
+        alone cannot separate. Compared with a dense solver on the same matrix."""
+        Wavefunction.x = np.linspace(-120, 120, 2001)
+        h = Hamiltonian(Potential.periodic_wells(a=5, b=15, vo=1.5))
+        energies, states = h.eigenstates(k=3)
+
+        exact = np.sort(np.linalg.eigvals(h.matrix.toarray()).real)[:3]
+        self.assertTrue(np.allclose(energies, exact, atol=1e-8))
+
+    def test_lone_barrier_has_no_bound_states(self):
+        """Without walls, a barrier confines nothing. The solver must say so
+        instead of returning the artifacts it finds at the edges of the grid."""
+        Wavefunction.x = np.linspace(-20, 20, 1001)
+        with self.assertRaises(ValueError):
+            Hamiltonian(Potential.finite_barrier(a=4, vo=1)).eigenstates(k=3)
+
     def test_delta_well(self):
         values = np.real(Potential.delta_well().values)
 
