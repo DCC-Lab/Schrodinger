@@ -2,7 +2,7 @@ import numpy as np
 import scipy.integrate as spi
 from scipy.sparse import diags
 from scipy.constants import hbar, m_e, elementary_charge, Planck, c
-from scipy.sparse.linalg import eigs
+from scipy.sparse.linalg import eigs, ArpackNoConvergence
 from findiff import Diff
 import matplotlib.pyplot as plt
 from threading import Lock
@@ -100,10 +100,13 @@ class Operator:
 
         return self._eigenvalues, self._eigenvectors
 
+    def solve(self, k, which):
+        return eigs(self.matrix, k=k, which=which)
+
     def compute_eigenstates(self, k=3, which="SR"):
         while k > 0:
             try:
-                eigenvalues, eigenvectors = eigs(self.matrix, k=k, which=which)
+                eigenvalues, eigenvectors = self.solve(k=k, which=which)
                 break
             except np.linalg.LinAlgError as err:
                 print(err)
@@ -218,7 +221,8 @@ class Potential(Operator):
     
     @classmethod
     def periodic_wells(cls, a, b, vo):
-        """Creates periodic potential wells of width a, separated by b and depth vo"""
+        """Creates a periodic potential (Kronig-Penney): barriers of width a and
+        height vo, separated by wells of width b. The states come in bands."""
         x = Wavefunction.x
         v = np.zeros_like(x)
 
@@ -302,6 +306,36 @@ class Hamiltonian(Operator):
             self.potential = potential
 
         self.matrix = -Ksch * D2_Dx2().matrix + self.potential.matrix
+
+    def solve(self, k, which):
+        try:
+            return super().solve(k, which)
+        except ArpackNoConvergence:
+            if which != "SR":
+                raise
+
+        # eigs() looks for the lowest energies among all of them, up to about
+        # 4 hbar^2/(2m dx^2), a thousand eV. When the lowest ones are packed
+        # into a band a few meV wide (periodic_wells), it cannot tell them
+        # apart and does not converge. Shift-invert asks instead for the
+        # energies closest to sigma: with sigma just below the bottom of the
+        # potential, those are the lowest ones, and they converge at once.
+        finite = self.potential.values.real
+        floor = finite[np.abs(finite) < INFINITY].min()
+        eigenvalues, eigenvectors = eigs(
+            self.matrix.tocsc(), k=k, sigma=floor - 1.0, which="LM"
+        )
+
+        # No energy can be complex or below the bottom of the potential. If
+        # some are, the potential confines nothing (a lone barrier): there is
+        # no bound state, and what came out is an artifact of the edges.
+        spurious = np.abs(eigenvalues.imag) > 1e-6
+        spurious |= eigenvalues.real < floor - 1e-6
+        if np.any(spurious):
+            raise ValueError(
+                "No bound states: the potential does not confine the particle"
+            )
+        return eigenvalues, eigenvectors
 
     def show_eigenstates(self, which=None, probability=False, amplitude=0.15):
         """Plot the eigenstates at the height of their own energy, over the potential.
